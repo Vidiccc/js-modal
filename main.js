@@ -34,7 +34,6 @@ function Modal(options = {}) {
 
     // Check isOpen
     let isOpen = false;
-    let isInDom = false;
 
     // Add footer btn
     function addFooterButton(content, cssClassString, callbackEvent) {}
@@ -112,7 +111,6 @@ function Modal(options = {}) {
         // Thêm vào DOM
         this._backdrop.append(container);
         document.body.append(this._backdrop);
-        isInDom = true;
     };
 
     this.setFooterContent = (html) => {
@@ -133,7 +131,7 @@ function Modal(options = {}) {
 
     // Method mở - Khởi tạo -> event ->
     this.open = () => {
-        if (!isInDom) {
+        if (!this._backdrop) {
             this._build();
         }
 
@@ -175,7 +173,6 @@ function Modal(options = {}) {
         this._onTransitionEnd(false, () => {
             if (this._backdrop && destroy) {
                 this._backdrop.remove();
-                isInDom = false;
 
                 this._backdrop = null;
                 this._modalFooter = null;
