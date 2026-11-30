@@ -22,7 +22,7 @@ function Modal(options = {}) {
         closeMethods = ["button", "overlay", "escape"],
         destroyOnClose = true,
         cssClass = [],
-        hasFooter,
+        hasFooter = false,
         onOpen,
         onClose,
     } = options;
@@ -95,26 +95,46 @@ function Modal(options = {}) {
 
         const content = document.createElement("div");
         content.className = "modal-content";
-
-        // Thêm vào DOM
         content.append(templateContent);
         container.append(content);
+
+        // Thêm footer (nếu có)
+        if (hasFooter) {
+            this._modalFooter = document.createElement("div");
+            this._modalFooter.className = "modal-footer";
+            if (this._footerContent) {
+                this._modalFooter.innerHTML = this._footerContent;
+            }
+            container.append(this._modalFooter);
+            console.log(this._modalFooter);
+        }
+
+        // Thêm vào DOM
         this._backdrop.append(container);
         document.body.append(this._backdrop);
         isInDom = true;
+    };
+
+    this.setFooterContent = (html) => {
+        this._footerContent = html;
+        if (this._modalFooter) {
+            this._modalFooter.innerHTML = this._footerContent;
+        }
+    };
+
+    //
+    this._onTransitionEnd = (openStatus, callback) => {
+        this._backdrop.ontransitionend = (e) => {
+            if (e.propertyName !== "transform") return;
+            isOpen = openStatus;
+            if (typeof callback === "function") callback();
+        };
     };
 
     // Method mở - Khởi tạo -> event ->
     this.open = () => {
         if (!isInDom) {
             this._build();
-        }
-
-        // Thêm footer (nếu có)
-        if (hasFooter) {
-            // const footer = document.createElement("footer");
-            // footer.className = "modal-footer";
-            // container.append(footer);
         }
 
         // Để không mất hiệu ứng mở modal
@@ -127,14 +147,7 @@ function Modal(options = {}) {
         document.body.style.paddingRight = getScrollbarWidth() + "px";
 
         // Gọi onOpen() khi hết effects
-        this._backdrop.ontransitionend = (e) => {
-            if (e.propertyName !== "transform") return;
-
-            isOpen = true;
-            if (typeof onOpen === "function") {
-                onOpen();
-            }
-        };
+        this._onTransitionEnd(true, onOpen);
 
         // Event
         if (this._allowBackdropClose) {
@@ -159,21 +172,21 @@ function Modal(options = {}) {
     // Method đóng
     this.close = (destroy = destroyOnClose) => {
         this._backdrop.classList.remove("show");
-        this._backdrop.ontransitionend = (e) => {
-            if (e.propertyName !== "transform") return;
-
+        this._onTransitionEnd(false, () => {
             if (this._backdrop && destroy) {
                 this._backdrop.remove();
                 isInDom = false;
+
+                this._backdrop = null;
+                this._modalFooter = null;
             }
 
-            isOpen = false;
-            if (typeof onClose === "function") {
-                onClose();
-            }
-        };
-        document.body.classList.remove("no-scrolling");
-        document.body.style.paddingRight = "";
+            // Enable scrolling
+            document.body.classList.remove("no-scrolling");
+            document.body.style.paddingRight = "";
+
+            if (typeof onClose === "function") onClose();
+        });
     };
 
     this.destroy = () => {
@@ -199,9 +212,6 @@ const modal1 = new Modal({
 // Từ object Modal tạo modal, truyền vào chuỗi html
 $("#open-modal-1").onclick = () => {
     const modalElement = modal1.open();
-
-    // modal1.close();
-
     const img = modalElement.querySelector("img");
     console.log(img);
 };
@@ -209,13 +219,11 @@ $("#open-modal-1").onclick = () => {
 // Modal 2
 const modal2 = new Modal({
     templateId: "modal-2",
-    // closeMethods: ['button', 'overlay', 'escape'],
     closeMethods: ["button"],
     hasFooter: true,
     cssClass: ["class1", "class2", "class3"],
     onOpen: () => {
         console.log("Modal opened");
-        return 0;
     },
     onClose: () => {
         console.log("Modal closed");
@@ -224,9 +232,6 @@ const modal2 = new Modal({
 
 $("#open-modal-2").onclick = () => {
     const modalElement = modal2.open();
-
-    // modal2.close();
-
     const form = modalElement.querySelector("#login-form");
     if (form) {
         form.onsubmit = function (e) {
@@ -239,4 +244,22 @@ $("#open-modal-2").onclick = () => {
             console.log(formData);
         };
     }
+};
+
+// Modal 3
+const modal3 = new Modal({
+    templateId: "modal-3",
+    hasFooter: true,
+    onOpen: () => {
+        console.log("Modal opened");
+    },
+    onClose: () => {
+        console.log("Modal closed");
+    },
+});
+
+modal3.setFooterContent("Hi");
+$("#open-modal-3").onclick = () => {
+    const modalElement = modal3.open();
+    // const form = modalElement.querySelector("#login-form");
 };
