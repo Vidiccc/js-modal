@@ -23,6 +23,8 @@ function Modal(options = {}) {
         destroyOnClose = true,
         cssClass = [],
         hasFooter,
+        onOpen,
+        onClose,
     } = options;
 
     const template = $(`#${templateId}`);
@@ -71,16 +73,17 @@ function Modal(options = {}) {
         this._backdrop = document.createElement("div");
         this._backdrop.className = "modal-backdrop";
 
-        const container = document.createElement("div");
-        container.className = "modal-container";
-
         // Nếu có áp dụng CSS riêng
         cssClass.forEach((className) => {
             if (typeof className === "string") {
-                this._backdrop.classList.add(cssClass);
+                this._backdrop.classList.add(className);
             }
         });
 
+        const container = document.createElement("div");
+        container.className = "modal-container";
+
+        // Event đóng ở nút
         if (this._allowButtonClose) {
             const closeBtn = document.createElement("button");
             closeBtn.className = "modal-close";
@@ -123,8 +126,15 @@ function Modal(options = {}) {
         document.body.classList.add("no-scrolling");
         document.body.style.paddingRight = getScrollbarWidth() + "px";
 
-        isOpen = true;
-        options.onOpen?.();
+        // Gọi onOpen() khi hết effects
+        this._backdrop.ontransitionend = (e) => {
+            if (e.propertyName !== "transform") return;
+
+            isOpen = true;
+            if (typeof onOpen === "function") {
+                onOpen();
+            }
+        };
 
         // Event
         if (this._allowBackdropClose) {
@@ -149,17 +159,21 @@ function Modal(options = {}) {
     // Method đóng
     this.close = (destroy = destroyOnClose) => {
         this._backdrop.classList.remove("show");
-        this._backdrop.ontransitionend = () => {
+        this._backdrop.ontransitionend = (e) => {
+            if (e.propertyName !== "transform") return;
+
             if (this._backdrop && destroy) {
                 this._backdrop.remove();
                 isInDom = false;
             }
+
+            isOpen = false;
+            if (typeof onClose === "function") {
+                onClose();
+            }
         };
         document.body.classList.remove("no-scrolling");
         document.body.style.paddingRight = "";
-
-        isOpen = false;
-        options.onClose?.();
     };
 
     this.destroy = () => {
@@ -201,6 +215,7 @@ const modal2 = new Modal({
     cssClass: ["class1", "class2", "class3"],
     onOpen: () => {
         console.log("Modal opened");
+        return 0;
     },
     onClose: () => {
         console.log("Modal closed");
