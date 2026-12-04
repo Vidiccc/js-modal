@@ -35,9 +35,6 @@ function Modal(options = {}) {
     // Check isOpen
     let isOpen = false;
 
-    // Add footer btn
-    function addFooterButton(content, cssClassString, callbackEvent) {}
-
     // Check các method tắt modal
     this._allowButtonClose = closeMethods.includes("button");
     this._allowBackdropClose = closeMethods.includes("overlay");
@@ -104,6 +101,11 @@ function Modal(options = {}) {
             if (this._footerContent) {
                 this._modalFooter.innerHTML = this._footerContent;
             }
+            if (this._footerButtons) {
+                this._footerButtons.forEach((btn) => {
+                    this._modalFooter.append(btn);
+                });
+            }
             container.append(this._modalFooter);
             console.log(this._modalFooter);
         }
@@ -117,6 +119,21 @@ function Modal(options = {}) {
         this._footerContent = html;
         if (this._modalFooter) {
             this._modalFooter.innerHTML = this._footerContent;
+        }
+    };
+
+    this._footerButtons = [];
+    // Add footer btn
+    this.addFooterButton = (content, cssClassString, onClick) => {
+        if (!hasFooter) return;
+        const btn = document.createElement("button");
+        btn.innerHTML = content;
+        btn.className = cssClassString;
+
+        btn.onclick = onClick;
+        this._footerButtons.push(btn);
+        if (this._backdrop) {
+            this._modalFooter.append(btn);
         }
     };
 
@@ -170,6 +187,8 @@ function Modal(options = {}) {
     // Method đóng
     this.close = (destroy = destroyOnClose) => {
         this._backdrop.classList.remove("show");
+
+        // Gọi reset + onClose() khi hết effects
         this._onTransitionEnd(false, () => {
             if (this._backdrop && destroy) {
                 this._backdrop.remove();
@@ -246,6 +265,7 @@ $("#open-modal-2").onclick = () => {
 // Modal 3
 const modal3 = new Modal({
     templateId: "modal-3",
+    closeMethods: [],
     hasFooter: true,
     onOpen: () => {
         console.log("Modal opened");
@@ -255,8 +275,21 @@ const modal3 = new Modal({
     },
 });
 
-modal3.setFooterContent("Hi");
+modal3.setFooterContent("Footer");
+
+modal3.addFooterButton("Danger", "modal-btn danger pull-left", (e) => {
+    alert("Danger Clicked!");
+});
+
+modal3.addFooterButton("Cancel", "modal-btn", (e) => {
+    modal3.close();
+});
+
+modal3.addFooterButton("<span>Agree</span>", "modal-btn primary", (e) => {
+    console.log("Agree clicked");
+    modal3.close();
+});
+
 $("#open-modal-3").onclick = () => {
     const modalElement = modal3.open();
-    // const form = modalElement.querySelector("#login-form");
 };
