@@ -14,6 +14,8 @@ const $$ = document.querySelectorAll.bind(document);
 </div>; */
 }
 
+Modal.elements = [];
+
 // Hàm tạo: Modal
 function Modal(options = {}) {
     // Destructuring
@@ -31,9 +33,6 @@ function Modal(options = {}) {
     if (!template) {
         return console.error(`#${templateId} does not exist!`);
     }
-
-    // Check isOpen
-    let isOpen = false;
 
     // Check các method tắt modal
     this._allowButtonClose = closeMethods.includes("button");
@@ -107,7 +106,6 @@ function Modal(options = {}) {
                 });
             }
             container.append(this._modalFooter);
-            console.log(this._modalFooter);
         }
 
         // Thêm vào DOM
@@ -138,16 +136,19 @@ function Modal(options = {}) {
     };
 
     //
-    this._onTransitionEnd = (openStatus, callback) => {
+    this._onTransitionEnd = (callback) => {
         this._backdrop.ontransitionend = (e) => {
             if (e.propertyName !== "transform") return;
-            isOpen = openStatus;
             if (typeof callback === "function") callback();
         };
     };
 
     // Method mở - Khởi tạo -> event ->
     this.open = () => {
+        if (!Modal.elements.includes(this)) {
+            Modal.elements.push(this);
+        }
+
         if (!this._backdrop) {
             this._build();
         }
@@ -162,7 +163,7 @@ function Modal(options = {}) {
         document.body.style.paddingRight = getScrollbarWidth() + "px";
 
         // Gọi onOpen() khi hết effects
-        this._onTransitionEnd(true, onOpen);
+        this._onTransitionEnd(onOpen);
 
         // Event
         if (this._allowBackdropClose) {
@@ -173,23 +174,34 @@ function Modal(options = {}) {
             };
         }
 
+        // Check event Escape
         if (this._allowEscapeClose) {
-            document.onkeydown = (e) => {
-                if (e.key === "Escape" && isOpen) {
-                    this.close();
-                }
-            };
+            document.addEventListener("keydown", this._handleEscapeEvent);
         }
 
         return this._backdrop;
     };
 
+    // Callback cho event của Escape
+    this._handleEscapeEvent = (e) => {
+        const lastModal = Modal.elements[Modal.elements.length - 1];
+        if (e.key === "Escape" && this === lastModal) {
+            this.close();
+        }
+    };
+
     // Method đóng
     this.close = (destroy = destroyOnClose) => {
         this._backdrop.classList.remove("show");
+        Modal.elements.pop();
+
+        // Gỡ event của Escape
+        if (this._allowEscapeClose) {
+            document.removeEventListener("keydown", this._handleEscapeEvent);
+        }
 
         // Gọi reset + onClose() khi hết effects
-        this._onTransitionEnd(false, () => {
+        this._onTransitionEnd(() => {
             if (this._backdrop && destroy) {
                 this._backdrop.remove();
 
@@ -198,8 +210,10 @@ function Modal(options = {}) {
             }
 
             // Enable scrolling
-            document.body.classList.remove("no-scrolling");
-            document.body.style.paddingRight = "";
+            if (!Modal.elements.length) {
+                document.body.classList.remove("no-scrolling");
+                document.body.style.paddingRight = "";
+            }
 
             if (typeof onClose === "function") onClose();
         });
@@ -235,7 +249,7 @@ $("#open-modal-1").onclick = () => {
 // Modal 2
 const modal2 = new Modal({
     templateId: "modal-2",
-    closeMethods: ["button"],
+    closeMethods: ["button", "escape", "overlay"],
     hasFooter: true,
     cssClass: ["class1", "class2", "class3"],
     onOpen: () => {
@@ -265,7 +279,7 @@ $("#open-modal-2").onclick = () => {
 // Modal 3
 const modal3 = new Modal({
     templateId: "modal-3",
-    closeMethods: [],
+    closeMethods: ["overlay"],
     hasFooter: true,
     onOpen: () => {
         console.log("Modal opened");
