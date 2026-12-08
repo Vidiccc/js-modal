@@ -5,221 +5,226 @@ Modal.elements = [];
 
 // Hàm tạo: Modal
 function Modal(options = {}) {
-    // Destructuring
-    const {
-        templateId,
-        closeMethods = ["button", "overlay", "escape"],
-        destroyOnClose = true,
-        cssClass = [],
-        hasFooter = false,
-        onOpen,
-        onClose,
-    } = options;
+    this.opt = Object.assign(
+        {
+            // templateId,
+            closeMethods: ["button", "overlay", "escape"],
+            destroyOnClose: true,
+            cssClass: [],
+            hasFooter: false,
+            // onOpen,
+            // onClose,
+        },
+        options,
+    );
 
-    const template = $(`#${templateId}`);
-    if (!template) {
-        return console.error(`#${templateId} does not exist!`);
+    this.template = $(`#${this.opt.templateId}`);
+    if (!this.template) {
+        return console.error(`#${this.opt.templateId} does not exist!`);
     }
 
-    this._createButton = (content, cssClassString, onClick) => {
-        const btn = document.createElement("button");
-        btn.innerHTML = content;
-        btn.className = cssClassString;
-        btn.onclick = onClick;
-
-        return btn;
-    };
-
     // Check các method tắt modal
+    const { closeMethods } = this.opt;
     this._allowButtonClose = closeMethods.includes("button");
     this._allowBackdropClose = closeMethods.includes("overlay");
     this._allowEscapeClose = closeMethods.includes("escape");
 
-    this._getScrollbarWidth = () => {
-        if (this._scrollbarWidth) return this._scrollbarWidth;
-
-        const div = document.createElement("div");
-        Object.assign(div.style, {
-            overflow: "scroll",
-            position: "absolute",
-            top: "-9999px",
-        });
-
-        document.body.appendChild(div);
-        this._scrollbarWidth = div.offsetWidth - div.clientWidth;
-        document.body.removeChild(div);
-
-        return this._scrollbarWidth;
-    };
-
-    this._build = () => {
-        // clone Node và lưu nội dung vào biến
-        const templateContent = template.content.cloneNode(true);
-
-        // Tạo variables tương ứng với bên DOM
-        this._backdrop = document.createElement("div");
-        this._backdrop.className = "modal-backdrop";
-
-        // Nếu có áp dụng CSS riêng
-        cssClass.forEach((className) => {
-            if (typeof className === "string") {
-                this._backdrop.classList.add(className);
-            }
-        });
-
-        const container = document.createElement("div");
-        container.className = "modal-container";
-
-        // Tạo nút đóng Modal + event
-        if (this._allowButtonClose) {
-            const closeBtn = this._createButton(
-                "&times;",
-                "modal-close",
-                this.close,
-            );
-            container.append(closeBtn);
-        }
-
-        const content = document.createElement("div");
-        content.className = "modal-content";
-        content.append(templateContent);
-        container.append(content);
-
-        // Thêm footer (nếu có)
-        if (hasFooter) {
-            this._modalFooter = document.createElement("div");
-            this._modalFooter.className = "modal-footer";
-
-            this._renderFooterContent();
-            this._renderFooterButton();
-            container.append(this._modalFooter);
-        }
-
-        // Thêm vào DOM
-        this._backdrop.append(container);
-        document.body.append(this._backdrop);
-    };
-
-    // *****FOOTER*****
-    this.setFooterContent = (html) => {
-        this._footerContent = html;
-        this._renderFooterContent();
-    };
-
-    this._renderFooterContent = () => {
-        if (this._modalFooter && this._footerContent) {
-            this._modalFooter.innerHTML = this._footerContent;
-        }
-    };
-
-    // ***Footer tbn***
     this._footerButtons = [];
-    this.addFooterButton = (content, cssClassString, onClick) => {
-        if (!hasFooter) return;
-        const btn = this._createButton(content, cssClassString, onClick);
-        this._footerButtons.push(btn);
-
-        if (this._modalFooter) {
-            this._modalFooter.append(btn);
-        }
-    };
-
-    this._renderFooterButton = () => {
-        if (this._modalFooter) {
-            this._footerButtons.forEach((btn) => {
-                this._modalFooter.append(btn);
-            });
-        }
-    };
-
-    //
-    this._onTransitionEnd = (callback) => {
-        this._backdrop.ontransitionend = (e) => {
-            if (e.propertyName !== "transform") return;
-            if (typeof callback === "function") callback();
-        };
-    };
-
-    // Method mở - Khởi tạo -> event ->
-    this.open = () => {
-        if (!Modal.elements.includes(this)) {
-            Modal.elements.push(this);
-        }
-
-        if (!this._backdrop) {
-            this._build();
-        }
-
-        // Để không mất hiệu ứng mở modal
-        setTimeout(() => {
-            this._backdrop.classList.add("show");
-        }, 0);
-
-        // Tắt scrolling dưới Modal
-        document.body.classList.add("no-scrolling");
-        document.body.style.paddingRight = this._getScrollbarWidth() + "px";
-
-        // Gọi onOpen() khi hết effects
-        this._onTransitionEnd(onOpen);
-
-        // Event
-        if (this._allowBackdropClose) {
-            this._backdrop.onclick = (e) => {
-                if (e.target === this._backdrop) {
-                    this.close();
-                }
-            };
-        }
-
-        // Check event Escape
-        if (this._allowEscapeClose) {
-            document.addEventListener("keydown", this._handleEscapeEvent);
-        }
-
-        return this._backdrop;
-    };
-
-    // Callback cho event của Escape
-    this._handleEscapeEvent = (e) => {
-        const lastModal = Modal.elements[Modal.elements.length - 1];
-        if (e.key === "Escape" && this === lastModal) {
-            this.close();
-        }
-    };
-
-    // Method đóng
-    this.close = (destroy = destroyOnClose) => {
-        this._backdrop.classList.remove("show");
-        Modal.elements.pop();
-
-        // Gỡ event của Escape
-        if (this._allowEscapeClose) {
-            document.removeEventListener("keydown", this._handleEscapeEvent);
-        }
-
-        // Gọi reset + onClose() khi hết effects
-        this._onTransitionEnd(() => {
-            if (this._backdrop && destroy) {
-                this._backdrop.remove();
-
-                this._backdrop = null;
-                this._modalFooter = null;
-            }
-
-            // Enable scrolling
-            if (!Modal.elements.length) {
-                document.body.classList.remove("no-scrolling");
-                document.body.style.paddingRight = "";
-            }
-
-            if (typeof onClose === "function") onClose();
-        });
-    };
-
-    this.destroy = () => {
-        this.close(true);
-    };
+    this._handleEscapeEvent = this._handleEscapeEvent.bind(this);
 }
+Modal.prototype._createButton = function (content, cssClassString, onClick) {
+    const btn = document.createElement("button");
+    btn.innerHTML = content;
+    btn.className = cssClassString;
+    btn.onclick = onClick;
+
+    return btn;
+};
+
+Modal.prototype._build = function () {
+    // clone Node và lưu nội dung vào biến
+    const templateContent = this.template.content.cloneNode(true);
+
+    // Tạo variables tương ứng với bên DOM
+    this._backdrop = document.createElement("div");
+    this._backdrop.className = "modal-backdrop";
+
+    // Nếu có áp dụng CSS riêng
+    this.opt.cssClass.forEach((className) => {
+        if (typeof className === "string") {
+            this._backdrop.classList.add(className);
+        }
+    });
+
+    const container = document.createElement("div");
+    container.className = "modal-container";
+
+    // Tạo nút đóng Modal + event
+    if (this._allowButtonClose) {
+        const closeBtn = this._createButton("&times;", "modal-close", () =>
+            this.close(),
+        );
+        container.append(closeBtn);
+    }
+
+    const content = document.createElement("div");
+    content.className = "modal-content";
+    content.append(templateContent);
+    container.append(content);
+
+    // Thêm footer (nếu có)
+    if (this.opt.hasFooter) {
+        this._modalFooter = document.createElement("div");
+        this._modalFooter.className = "modal-footer";
+
+        this._renderFooterContent();
+        this._renderFooterButton();
+        container.append(this._modalFooter);
+    }
+
+    // Thêm vào DOM
+    this._backdrop.append(container);
+    document.body.append(this._backdrop);
+};
+
+// *****FOOTER*****
+Modal.prototype.setFooterContent = function (html) {
+    this._footerContent = html;
+    this._renderFooterContent();
+};
+
+Modal.prototype._renderFooterContent = function () {
+    if (this._modalFooter && this._footerContent) {
+        this._modalFooter.innerHTML = this._footerContent;
+    }
+};
+
+// ***Footer btn***
+Modal.prototype.addFooterButton = function (content, cssClassString, onClick) {
+    if (!this.opt.hasFooter) return;
+    const btn = this._createButton(content, cssClassString, onClick);
+    this._footerButtons.push(btn);
+
+    if (this._modalFooter) {
+        this._modalFooter.append(btn);
+    }
+};
+
+Modal.prototype._renderFooterButton = function () {
+    if (this._modalFooter) {
+        this._footerButtons.forEach((btn) => {
+            this._modalFooter.append(btn);
+        });
+    }
+};
+
+//
+Modal.prototype._onTransitionEnd = function (callback) {
+    this._backdrop.ontransitionend = (e) => {
+        if (e.propertyName !== "transform") return;
+        if (typeof callback === "function") callback();
+    };
+};
+
+// Method mở - Khởi tạo -> event ->
+Modal.prototype.open = function () {
+    if (!Modal.elements.includes(this)) {
+        Modal.elements.push(this);
+    }
+
+    if (!this._backdrop) {
+        this._build();
+    }
+
+    // Để không mất hiệu ứng mở modal
+    setTimeout(() => {
+        this._backdrop.classList.add("show");
+    }, 0);
+
+    // Tắt scrolling dưới Modal
+    document.body.classList.add("no-scrolling");
+    document.body.style.paddingRight = this._getScrollbarWidth() + "px";
+
+    // Gọi onOpen() khi hết effects
+    this._onTransitionEnd(this.opt.onOpen);
+
+    // Event
+    if (this._allowBackdropClose) {
+        this._backdrop.onclick = (e) => {
+            if (e.target === this._backdrop) {
+                this.close();
+            }
+        };
+    }
+
+    // Check event Escape
+    if (this._allowEscapeClose) {
+        document.addEventListener("keydown", this._handleEscapeEvent);
+    }
+
+    return this._backdrop;
+};
+
+// Callback cho event của Escape
+Modal.prototype._handleEscapeEvent = function (e) {
+    const lastModal = Modal.elements[Modal.elements.length - 1];
+    console.log(this);
+
+    if (e.key === "Escape" && this === lastModal) {
+        this.close();
+    }
+};
+
+// Method đóng
+Modal.prototype.close = function (destroy = this.opt.destroyOnClose) {
+    this._backdrop.classList.remove("show");
+    Modal.elements.pop();
+
+    // Gỡ event của Escape
+    if (this._allowEscapeClose) {
+        document.removeEventListener("keydown", this._handleEscapeEvent);
+    }
+
+    // Gọi reset + onClose() khi hết effects
+    this._onTransitionEnd(() => {
+        if (this._backdrop && destroy) {
+            this._backdrop.remove();
+
+            this._backdrop = null;
+            this._modalFooter = null;
+        }
+
+        // Enable scrolling
+        if (!Modal.elements.length) {
+            document.body.classList.remove("no-scrolling");
+            document.body.style.paddingRight = "";
+        }
+
+        if (typeof this.opt.onClose === "function") this.opt.onClose();
+    });
+};
+
+Modal.prototype.destroy = function () {
+    this.close(true);
+};
+
+Modal.prototype._getScrollbarWidth = function () {
+    if (this._scrollbarWidth) return this._scrollbarWidth;
+
+    const div = document.createElement("div");
+    Object.assign(div.style, {
+        overflow: "scroll",
+        position: "absolute",
+        top: "-9999px",
+    });
+
+    document.body.appendChild(div);
+    this._scrollbarWidth = div.offsetWidth - div.clientWidth;
+    document.body.removeChild(div);
+
+    return this._scrollbarWidth;
+};
+
 // modal2.open();
 // modal2.close(true) === modal2.destroy();
 // modal2.setFooterContent("HTML string");
