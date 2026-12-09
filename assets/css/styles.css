@@ -31,7 +31,7 @@ button {
     cursor: pointer;
 }
 
-.modal-backdrop {
+.popzy__backdrop {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -46,16 +46,16 @@ button {
     transition-duration: 0.3s;
 }
 
-.modal-backdrop.show {
+.popzy--show {
     opacity: 1;
     visibility: visible;
 }
 
-.modal-backdrop.show .modal-container {
+.popzy--show .popzy__container {
     transform: scale(1);
 }
 
-.modal-container {
+.popzy__container {
     position: relative;
     width: min(600px, 90%);
     border-radius: 12px;
@@ -67,7 +67,7 @@ button {
     transition: transform 0.3s;
 }
 
-.modal-close {
+.popzy__close {
     position: absolute;
     top: 6px;
     right: 6px;
@@ -81,16 +81,16 @@ button {
     font-size: 2rem;
 }
 
-.modal-close:hover {
+.popzy__close:hover {
     color: #333;
 }
 
-.modal-content {
+.popzy__content {
     max-height: 80vh;
     overflow-y: auto;
 }
 
-.modal-content p {
+.popzy__content p {
     padding: 4px 0;
 }
 
@@ -109,31 +109,31 @@ button {
     background-color: #eee;
 }
 
-.no-scrolling {
+.popzy--no-scrolling {
     overflow: hidden;
 }
 
-.modal-footer {
+.popzy__footer {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
     padding: 20px 0;
 }
 
-.modal-btn {
+.popzy__btn {
     padding: 8px 20px;
     color: #fff;
     background: #34495e;
 }
 
-.modal-btn.primary {
+.popzy__btn--primary {
     background: #3498db;
 }
 
-.modal-btn.danger {
+.popzy__btn--danger {
     background: #e74c3c;
 }
 
-.modal-btn.pull-left {
+.popzy__btn--pull-left {
     margin-right: auto;
 }

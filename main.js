@@ -1,10 +1,10 @@
 const $ = document.querySelector.bind(document);
 const $$ = document.querySelectorAll.bind(document);
 
-Modal.elements = [];
+Popzy.elements = [];
 
 // Hàm tạo: Modal
-function Modal(options = {}) {
+function Popzy(options = {}) {
     this.opt = Object.assign(
         {
             // templateId,
@@ -32,7 +32,7 @@ function Modal(options = {}) {
     this._footerButtons = [];
     this._handleEscapeEvent = this._handleEscapeEvent.bind(this);
 }
-Modal.prototype._createButton = function (content, cssClassString, onClick) {
+Popzy.prototype._createButton = function (content, cssClassString, onClick) {
     const btn = document.createElement("button");
     btn.innerHTML = content;
     btn.className = cssClassString;
@@ -41,13 +41,13 @@ Modal.prototype._createButton = function (content, cssClassString, onClick) {
     return btn;
 };
 
-Modal.prototype._build = function () {
+Popzy.prototype._build = function () {
     // clone Node và lưu nội dung vào biến
     const templateContent = this.template.content.cloneNode(true);
 
     // Tạo variables tương ứng với bên DOM
     this._backdrop = document.createElement("div");
-    this._backdrop.className = "modal-backdrop";
+    this._backdrop.className = "popzy__backdrop";
 
     // Nếu có áp dụng CSS riêng
     this.opt.cssClass.forEach((className) => {
@@ -57,25 +57,25 @@ Modal.prototype._build = function () {
     });
 
     const container = document.createElement("div");
-    container.className = "modal-container";
+    container.className = "popzy__container";
 
     // Tạo nút đóng Modal + event
     if (this._allowButtonClose) {
-        const closeBtn = this._createButton("&times;", "modal-close", () =>
+        const closeBtn = this._createButton("&times;", "popzy__close", () =>
             this.close(),
         );
         container.append(closeBtn);
     }
 
     const content = document.createElement("div");
-    content.className = "modal-content";
+    content.className = "popzy__content";
     content.append(templateContent);
     container.append(content);
 
     // Thêm footer (nếu có)
     if (this.opt.hasFooter) {
         this._modalFooter = document.createElement("div");
-        this._modalFooter.className = "modal-footer";
+        this._modalFooter.className = "popzy__footer";
 
         this._renderFooterContent();
         this._renderFooterButton();
@@ -88,19 +88,19 @@ Modal.prototype._build = function () {
 };
 
 // *****FOOTER*****
-Modal.prototype.setFooterContent = function (html) {
+Popzy.prototype.setFooterContent = function (html) {
     this._footerContent = html;
     this._renderFooterContent();
 };
 
-Modal.prototype._renderFooterContent = function () {
+Popzy.prototype._renderFooterContent = function () {
     if (this._modalFooter && this._footerContent) {
         this._modalFooter.innerHTML = this._footerContent;
     }
 };
 
 // ***Footer btn***
-Modal.prototype.addFooterButton = function (content, cssClassString, onClick) {
+Popzy.prototype.addFooterButton = function (content, cssClassString, onClick) {
     if (!this.opt.hasFooter) return;
     const btn = this._createButton(content, cssClassString, onClick);
     this._footerButtons.push(btn);
@@ -110,7 +110,7 @@ Modal.prototype.addFooterButton = function (content, cssClassString, onClick) {
     }
 };
 
-Modal.prototype._renderFooterButton = function () {
+Popzy.prototype._renderFooterButton = function () {
     if (this._modalFooter) {
         this._footerButtons.forEach((btn) => {
             this._modalFooter.append(btn);
@@ -119,7 +119,7 @@ Modal.prototype._renderFooterButton = function () {
 };
 
 //
-Modal.prototype._onTransitionEnd = function (callback) {
+Popzy.prototype._onTransitionEnd = function (callback) {
     this._backdrop.ontransitionend = (e) => {
         if (e.propertyName !== "transform") return;
         if (typeof callback === "function") callback();
@@ -127,9 +127,9 @@ Modal.prototype._onTransitionEnd = function (callback) {
 };
 
 // Method mở - Khởi tạo -> event ->
-Modal.prototype.open = function () {
-    if (!Modal.elements.includes(this)) {
-        Modal.elements.push(this);
+Popzy.prototype.open = function () {
+    if (!Popzy.elements.includes(this)) {
+        Popzy.elements.push(this);
     }
 
     if (!this._backdrop) {
@@ -138,11 +138,11 @@ Modal.prototype.open = function () {
 
     // Để không mất hiệu ứng mở modal
     setTimeout(() => {
-        this._backdrop.classList.add("show");
+        this._backdrop.classList.add("popzy--show");
     }, 0);
 
     // Tắt scrolling dưới Modal
-    document.body.classList.add("no-scrolling");
+    document.body.classList.add("popzy--no-scrolling");
     document.body.style.paddingRight = this._getScrollbarWidth() + "px";
 
     // Gọi onOpen() khi hết effects
@@ -166,8 +166,8 @@ Modal.prototype.open = function () {
 };
 
 // Callback cho event của Escape
-Modal.prototype._handleEscapeEvent = function (e) {
-    const lastModal = Modal.elements[Modal.elements.length - 1];
+Popzy.prototype._handleEscapeEvent = function (e) {
+    const lastModal = Popzy.elements[Popzy.elements.length - 1];
     console.log(this);
 
     if (e.key === "Escape" && this === lastModal) {
@@ -176,9 +176,9 @@ Modal.prototype._handleEscapeEvent = function (e) {
 };
 
 // Method đóng
-Modal.prototype.close = function (destroy = this.opt.destroyOnClose) {
-    this._backdrop.classList.remove("show");
-    Modal.elements.pop();
+Popzy.prototype.close = function (destroy = this.opt.destroyOnClose) {
+    this._backdrop.classList.remove("popzy--show");
+    Popzy.elements.pop();
 
     // Gỡ event của Escape
     if (this._allowEscapeClose) {
@@ -195,8 +195,8 @@ Modal.prototype.close = function (destroy = this.opt.destroyOnClose) {
         }
 
         // Enable scrolling
-        if (!Modal.elements.length) {
-            document.body.classList.remove("no-scrolling");
+        if (!Popzy.elements.length) {
+            document.body.classList.remove("popzy--no-scrolling");
             document.body.style.paddingRight = "";
         }
 
@@ -204,11 +204,11 @@ Modal.prototype.close = function (destroy = this.opt.destroyOnClose) {
     });
 };
 
-Modal.prototype.destroy = function () {
+Popzy.prototype.destroy = function () {
     this.close(true);
 };
 
-Modal.prototype._getScrollbarWidth = function () {
+Popzy.prototype._getScrollbarWidth = function () {
     if (this._scrollbarWidth) return this._scrollbarWidth;
 
     const div = document.createElement("div");
@@ -235,7 +235,7 @@ Modal.prototype._getScrollbarWidth = function () {
 // const modal = new Modal();
 
 // Modal 1
-const modal1 = new Modal({
+const modal1 = new Popzy({
     templateId: "modal-1",
     closeMethods: ["escape", "overlay"],
     destroyOnClose: false,
@@ -249,7 +249,7 @@ $("#open-modal-1").onclick = () => {
 };
 
 // Modal 2
-const modal2 = new Modal({
+const modal2 = new Popzy({
     templateId: "modal-2",
     closeMethods: ["button", "escape", "overlay"],
     hasFooter: true,
@@ -279,7 +279,7 @@ $("#open-modal-2").onclick = () => {
 };
 
 // Modal 3
-const modal3 = new Modal({
+const modal3 = new Popzy({
     templateId: "modal-3",
     closeMethods: ["overlay"],
     hasFooter: true,
@@ -293,18 +293,26 @@ const modal3 = new Modal({
 
 modal3.setFooterContent("Footer1");
 
-modal3.addFooterButton("Danger", "modal-btn danger pull-left", (e) => {
-    alert("Danger Clicked!");
-});
+modal3.addFooterButton(
+    "Danger",
+    "popzy__btn popzy__btn--danger popzy__btn--pull-left",
+    (e) => {
+        alert("Danger Clicked!");
+    },
+);
 
-modal3.addFooterButton("Cancel", "modal-btn", (e) => {
+modal3.addFooterButton("Cancel", "popzy__btn", (e) => {
     modal3.close();
 });
 
-modal3.addFooterButton("<span>Agree</span>", "modal-btn primary", (e) => {
-    console.log("Agree clicked");
-    modal3.close();
-});
+modal3.addFooterButton(
+    "<span>Agree</span>",
+    "popzy__btn popzy__btn--primary",
+    (e) => {
+        console.log("Agree clicked");
+        modal3.close();
+    },
+);
 
 $("#open-modal-3").onclick = () => {
     const modalElement = modal3.open();
